@@ -2,7 +2,6 @@ import { Component, Suspense, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import type { BuildTier } from '@shared/catalog';
 
 export interface CustomGlbOverride {
   url: string;
@@ -23,6 +22,37 @@ class GlbErrorBoundary extends Component<
     if (this.state.hasError) return this.props.fallback;
     return this.props.children;
   }
+}
+
+export function AnimatedSlotGroup({
+  targetPos,
+  onClick,
+  children,
+}: {
+  targetPos: [number, number, number];
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const targetVec = useMemo(() => new THREE.Vector3(...targetPos), [targetPos]);
+
+  useFrame((_, delta) => {
+    if (!groupRef.current) return;
+    groupRef.current.position.lerp(targetVec, Math.min(1, delta * 9));
+  });
+
+  return (
+    <group
+      ref={groupRef}
+      position={targetPos}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      {children}
+    </group>
+  );
 }
 
 function SpinningFan({
@@ -49,7 +79,6 @@ function SpinningFan({
 
   return (
     <group position={position} rotation={rotation}>
-      {/* Outer ring */}
       <mesh>
         <torusGeometry args={[radius, radius * 0.1, 10, 24]} />
         <meshStandardMaterial
@@ -60,7 +89,6 @@ function SpinningFan({
           metalness={0.5}
         />
       </mesh>
-      {/* Center hub + blades */}
       <group ref={bladesRef}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[radius * 0.25, radius * 0.25, radius * 0.14, 16]} />
@@ -89,26 +117,45 @@ export function GhostWireframe3D({
   size,
   required,
   selected,
+  pulsing = false,
 }: {
   size: [number, number, number];
   required: boolean;
   selected: boolean;
+  pulsing?: boolean;
 }) {
-  const color = selected ? '#2dd4bf' : required ? '#f59e0b' : '#94a3b8';
+  const matRef = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(({ clock }) => {
+    if (pulsing && matRef.current) {
+      matRef.current.opacity = 0.2 + Math.sin(clock.elapsedTime * 5) * 0.12;
+    }
+  });
+
+  const color = pulsing
+    ? '#2dd4bf'
+    : selected
+      ? '#2dd4bf'
+      : required
+        ? '#f59e0b'
+        : '#94a3b8';
+
   return (
     <group>
       <mesh>
         <boxGeometry args={size} />
         <meshStandardMaterial
+          ref={matRef}
           color={color}
+          emissive={pulsing ? '#0f766e' : '#000000'}
+          emissiveIntensity={pulsing ? 0.5 : 0}
           transparent
-          opacity={selected ? 0.26 : 0.12}
+          opacity={selected || pulsing ? 0.26 : 0.12}
           depthWrite={false}
         />
       </mesh>
       <mesh>
         <boxGeometry args={size} />
-        <meshBasicMaterial color={color} wireframe transparent opacity={0.65} />
+        <meshBasicMaterial color={color} wireframe transparent opacity={pulsing ? 0.95 : 0.65} />
       </mesh>
     </group>
   );
@@ -172,24 +219,34 @@ export function CaseChassis3D({
   glassOpen,
   isMissing,
   selected,
+  preset = 'case_black',
 }: {
   glassOpen: boolean;
   isMissing: boolean;
   selected: boolean;
+  preset?: string;
 }) {
   if (isMissing) {
     return <GhostWireframe3D size={[2.2, 4.6, 4.4]} required selected={selected} />;
   }
 
-  const frameColor = selected ? '#1e3a36' : '#1b201e';
+  const isWhite = preset === 'case_white';
+  const frameColor = selected
+    ? isWhite
+      ? '#cbd5e1'
+      : '#1e3a36'
+    : isWhite
+      ? '#e2e8f0'
+      : '#1b201e';
+  const innerColor = isWhite ? '#d6dde6' : '#151918';
+  const shroudColor = isWhite ? '#cbd5e1' : '#202624';
   const accentTrim = '#0f766e';
 
   return (
     <group>
-      {/* Bottom panel + feet */}
       <mesh position={[0, -2.18, 0]} castShadow receiveShadow>
         <boxGeometry args={[2.2, 0.14, 4.4]} />
-        <meshStandardMaterial color={frameColor} roughness={0.55} metalness={0.7} />
+        <meshStandardMaterial color={frameColor} roughness={0.55} metalness={0.6} />
       </mesh>
       {[
         [-0.85, -2.3, 1.85],
@@ -203,62 +260,52 @@ export function CaseChassis3D({
         </mesh>
       ))}
 
-      {/* Top panel */}
       <mesh position={[0, 2.22, 0]} castShadow>
         <boxGeometry args={[2.2, 0.12, 4.4]} />
-        <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.7} />
+        <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.6} />
       </mesh>
 
-      {/* Back motherboard tray wall (-X) */}
       <mesh position={[-1.04, 0, 0]} receiveShadow>
         <boxGeometry args={[0.1, 4.4, 4.4]} />
-        <meshStandardMaterial color="#151918" roughness={0.6} metalness={0.75} />
+        <meshStandardMaterial color={innerColor} roughness={0.6} metalness={0.65} />
       </mesh>
 
-      {/* Rear I/O panel (-Z) */}
       <mesh position={[0, 0, -2.14]} castShadow>
         <boxGeometry args={[2.16, 4.4, 0.1]} />
-        <meshStandardMaterial color={frameColor} roughness={0.6} metalness={0.7} />
+        <meshStandardMaterial color={frameColor} roughness={0.6} metalness={0.6} />
       </mesh>
 
-      {/* Front mesh bezel (+Z) */}
       <mesh position={[0, 0, 2.16]} castShadow>
         <boxGeometry args={[2.16, 4.36, 0.08]} />
         <meshStandardMaterial
-          color="#131716"
+          color={isWhite ? '#cbd5e1' : '#131716'}
           roughness={0.75}
-          metalness={0.45}
+          metalness={0.4}
           transparent
           opacity={0.78}
         />
       </mesh>
-      {/* Front vertical teal accent */}
       <mesh position={[1.04, 0, 2.18]}>
         <boxGeometry args={[0.06, 4.2, 0.06]} />
         <meshStandardMaterial color={accentTrim} roughness={0.35} metalness={0.5} />
       </mesh>
 
-      {/* PSU Shroud (lower chamber) */}
       <mesh position={[0, -1.16, -0.05]} receiveShadow>
         <boxGeometry args={[2.06, 0.08, 4.18]} />
-        <meshStandardMaterial color="#202624" roughness={0.5} metalness={0.75} />
+        <meshStandardMaterial color={shroudColor} roughness={0.5} metalness={0.65} />
       </mesh>
       <mesh position={[1.02, -1.68, -0.05]}>
         <boxGeometry args={[0.06, 1.0, 4.18]} />
-        <meshStandardMaterial color="#1d2220" roughness={0.55} metalness={0.7} />
+        <meshStandardMaterial color={shroudColor} roughness={0.55} metalness={0.6} />
       </mesh>
 
-      {/* Tempered Glass Side Panel (+X), hinged at rear -Z */}
-      <group
-        position={[1.09, 0.04, -2.14]}
-        rotation={[0, glassOpen ? -1.05 : 0, 0]}
-      >
+      <group position={[1.09, 0.04, -2.14]} rotation={[0, glassOpen ? -1.05 : 0, 0]}>
         <mesh position={[0, 0, 2.14]}>
           <boxGeometry args={[0.04, 4.28, 4.28]} />
           <meshPhysicalMaterial
             color="#a7d7d2"
             transparent
-            opacity={glassOpen ? 0.18 : 0.22}
+            opacity={glassOpen ? 0.16 : 0.22}
             roughness={0.08}
             metalness={0.1}
             reflectivity={0.85}
@@ -269,109 +316,219 @@ export function CaseChassis3D({
   );
 }
 
-export function Motherboard3D({ selected }: { selected: boolean }) {
+export function Motherboard3D({
+  selected,
+  preset = 'mobo_dark',
+}: {
+  selected: boolean;
+  preset?: string;
+}) {
+  const isSilver = preset === 'mobo_silver';
   return (
     <group>
       {/* PCB */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[0.08, 2.85, 2.35]} />
         <meshStandardMaterial
-          color={selected ? '#134e4a' : '#19211e'}
-          roughness={0.65}
+          color={selected ? '#134e4a' : isSilver ? '#334155' : '#181e1c'}
+          roughness={0.6}
           metalness={0.35}
         />
       </mesh>
       {/* VRM Heatsinks */}
       <mesh position={[0.08, 0.95, -0.58]}>
         <boxGeometry args={[0.14, 0.72, 0.26]} />
-        <meshStandardMaterial color="#38423e" roughness={0.35} metalness={0.85} />
+        <meshStandardMaterial
+          color={isSilver ? '#cbd5e1' : '#38423e'}
+          roughness={0.3}
+          metalness={0.85}
+        />
       </mesh>
       <mesh position={[0.08, 1.18, -0.05]}>
         <boxGeometry args={[0.14, 0.24, 0.85]} />
-        <meshStandardMaterial color="#38423e" roughness={0.35} metalness={0.85} />
+        <meshStandardMaterial
+          color={isSilver ? '#cbd5e1' : '#38423e'}
+          roughness={0.3}
+          metalness={0.85}
+        />
       </mesh>
       {/* Chipset Heatsink */}
       <mesh position={[0.07, -0.82, 0.45]}>
         <boxGeometry args={[0.1, 0.65, 0.72]} />
-        <meshStandardMaterial color="#2a3330" roughness={0.4} metalness={0.8} />
+        <meshStandardMaterial
+          color={isSilver ? '#94a3b8' : '#2a3330'}
+          roughness={0.35}
+          metalness={0.8}
+        />
       </mesh>
-      {/* PCIe metal slot */}
+      {/* 24-pin ATX header */}
+      <mesh position={[0.08, 0.05, 1.02]}>
+        <boxGeometry args={[0.08, 0.42, 0.12]} />
+        <meshStandardMaterial color="#111413" roughness={0.6} />
+      </mesh>
+      {/* 8-pin EPS header */}
+      <mesh position={[0.08, 1.3, -0.8]}>
+        <boxGeometry args={[0.08, 0.12, 0.18]} />
+        <meshStandardMaterial color="#111413" roughness={0.6} />
+      </mesh>
+      {/* PCIe metal x16 slot */}
       <mesh position={[0.06, -0.58, -0.25]}>
         <boxGeometry args={[0.06, 0.08, 1.1]} />
-        <meshStandardMaterial color="#94a3b8" roughness={0.3} metalness={0.9} />
+        <meshStandardMaterial color="#cbd5e1" roughness={0.25} metalness={0.92} />
+      </mesh>
+      {/* CPU Socket retention bracket */}
+      <mesh position={[0.05, 0.4, 0]}>
+        <boxGeometry args={[0.03, 0.56, 0.56]} />
+        <meshStandardMaterial color="#64748b" roughness={0.35} metalness={0.85} />
       </mesh>
     </group>
   );
 }
 
-export function Cpu3D() {
+export function Cpu3D({ preset = 'cpu_amd_am5' }: { preset?: string }) {
+  const isIntel = preset === 'cpu_intel_lga';
   return (
     <group>
+      {/* Substrate PCB */}
       <mesh>
-        <boxGeometry args={[0.04, 0.48, 0.48]} />
-        <meshStandardMaterial color="#0f766e" roughness={0.5} metalness={0.4} />
+        <boxGeometry
+          args={[0.04, isIntel ? 0.54 : 0.48, isIntel ? 0.42 : 0.48]}
+        />
+        <meshStandardMaterial
+          color={isIntel ? '#1d4ed8' : '#0f766e'}
+          roughness={0.5}
+          metalness={0.35}
+        />
       </mesh>
+      {/* Brushed Nickel IHS */}
       <mesh position={[0.03, 0, 0]}>
-        <boxGeometry args={[0.04, 0.38, 0.38]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.22} metalness={0.92} />
+        <boxGeometry
+          args={[0.04, isIntel ? 0.46 : 0.38, isIntel ? 0.34 : 0.38]}
+        />
+        <meshStandardMaterial color="#d1d5db" roughness={0.22} metalness={0.92} />
+      </mesh>
+      {/* Golden orientation triangle */}
+      <mesh position={[0.052, -0.15, 0.13]} rotation={[0, Math.PI / 2, 0]}>
+        <circleGeometry args={[0.025, 3]} />
+        <meshStandardMaterial color="#f59e0b" emissive="#d97706" emissiveIntensity={0.4} />
       </mesh>
     </group>
   );
 }
 
 export function Cooler3D({
-  tier,
+  preset = 'cooler_tower',
   active,
   rgbColor,
 }: {
-  tier: BuildTier;
+  preset?: string;
   active: boolean;
   rgbColor: string;
 }) {
-  if (tier === 'high') {
-    // AIO pump block with glowing ring
+  const tubeGeo1 = useMemo(
+    () =>
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.02, 0.08, 0.24),
+          new THREE.Vector3(0.45, 0.55, 0.65),
+          new THREE.Vector3(0.48, 1.15, 0.9),
+        ]),
+        20,
+        0.038,
+        8,
+        false
+      ),
+    []
+  );
+  const tubeGeo2 = useMemo(
+    () =>
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.02, -0.05, 0.24),
+          new THREE.Vector3(0.52, 0.42, 0.72),
+          new THREE.Vector3(0.48, 1.15, 0.78),
+        ]),
+        20,
+        0.038,
+        8,
+        false
+      ),
+    []
+  );
+
+  if (preset === 'cooler_aio') {
     return (
       <group>
+        {/* CPU Pump block */}
         <mesh position={[-0.12, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.3, 0.32, 0.28, 24]} />
           <meshStandardMaterial color="#181c1a" roughness={0.3} metalness={0.8} />
         </mesh>
         <mesh position={[0.03, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[0.22, 0.03, 10, 24]} />
+          <torusGeometry args={[0.22, 0.032, 10, 24]} />
           <meshStandardMaterial
             color={active ? rgbColor : '#475569'}
             emissive={active ? rgbColor : '#000000'}
             emissiveIntensity={active ? 1.1 : 0}
           />
         </mesh>
-        {/* Top radiator mounted under case top */}
-        <mesh position={[0.36, 1.25, 0]}>
-          <boxGeometry args={[1.1, 0.22, 2.4]} />
+        {/* Curved Liquid Tubes */}
+        <mesh geometry={tubeGeo1}>
+          <meshStandardMaterial color="#181b1a" roughness={0.65} />
+        </mesh>
+        <mesh geometry={tubeGeo2}>
+          <meshStandardMaterial color="#181b1a" roughness={0.65} />
+        </mesh>
+        {/* Top 240mm/360mm Radiator */}
+        <mesh position={[0.36, 1.25, 0.1]}>
+          <boxGeometry args={[1.15, 0.22, 2.55]} />
           <meshStandardMaterial color="#1f2523" roughness={0.5} metalness={0.7} />
         </mesh>
       </group>
     );
   }
 
+  if (preset === 'cooler_stock') {
+    return (
+      <group>
+        <mesh position={[-0.1, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.42, 0.42, 0.22, 24]} />
+          <meshStandardMaterial color="#9ca3af" roughness={0.35} metalness={0.85} />
+        </mesh>
+        <SpinningFan
+          position={[0.03, 0, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+          radius={0.36}
+          active={active}
+          rgbColor={rgbColor}
+        />
+      </group>
+    );
+  }
+
   return (
     <group>
-      {/* Tower heatsink fin stack */}
+      {/* Heatpipes */}
+      {[-0.2, 0, 0.2].map((z, idx) => (
+        <mesh key={idx} position={[0, 0.45, z]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.025, 0.025, 0.56, 10]} />
+          <meshStandardMaterial color="#d97706" roughness={0.3} metalness={0.88} />
+        </mesh>
+      ))}
       <mesh castShadow>
         <boxGeometry args={[0.52, 0.85, 0.68]} />
         <meshStandardMaterial color="#9ca3af" roughness={0.32} metalness={0.88} />
       </mesh>
-      {/* Top dark cap */}
       <mesh position={[0.27, 0, 0]}>
         <boxGeometry args={[0.04, 0.87, 0.7]} />
         <meshStandardMaterial color="#181b1a" roughness={0.4} metalness={0.6} />
       </mesh>
-      {/* Cooler Fan on +Z side */}
       <SpinningFan
         position={[0, 0, 0.39]}
         radius={0.32}
         active={active}
         rgbColor={rgbColor}
-        hasRgb={tier === 'mid'}
+        hasRgb
       />
     </group>
   );
@@ -397,7 +554,6 @@ export function RamModules3D({
               <boxGeometry args={[0.32, 1.02, 0.055]} />
               <meshStandardMaterial color="#272d2b" roughness={0.4} metalness={0.75} />
             </mesh>
-            {/* Top light bar */}
             <mesh position={[0.17, 0, 0]}>
               <boxGeometry args={[0.04, 1.0, 0.048]} />
               <meshStandardMaterial
@@ -415,63 +571,99 @@ export function RamModules3D({
 
 export function StorageM23D() {
   return (
-    <mesh>
-      <boxGeometry args={[0.05, 0.22, 0.76]} />
-      <meshStandardMaterial color="#0f766e" roughness={0.45} metalness={0.65} />
-    </mesh>
+    <group>
+      <mesh>
+        <boxGeometry args={[0.05, 0.22, 0.76]} />
+        <meshStandardMaterial color="#0f766e" roughness={0.45} metalness={0.65} />
+      </mesh>
+      <mesh position={[0.03, 0, -0.15]}>
+        <boxGeometry args={[0.02, 0.16, 0.28]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.4} metalness={0.7} />
+      </mesh>
+    </group>
   );
 }
 
 export function GpuCard3D({
-  tier,
+  preset = 'gpu_rtx_triple',
   active,
   rgbColor,
   selected,
 }: {
-  tier: BuildTier;
+  preset?: string;
   active: boolean;
   rgbColor: string;
   selected: boolean;
 }) {
-  const isTripleFan = tier === 'high';
-  const length = isTripleFan ? 2.75 : 2.15;
+  const isCompact = preset === 'gpu_compact';
+  const isDual = preset === 'gpu_rx_dual' || preset === 'gpu_rtx_founders';
+  const isFounders = preset === 'gpu_rtx_founders';
+  const isRadeon = preset === 'gpu_rx_triple' || preset === 'gpu_rx_dual';
+
+  const length = isCompact ? 1.55 : isDual ? 2.18 : 2.75;
+  const fanCount = isCompact ? 1 : isDual ? 2 : 3;
+
+  const shroudColor = selected
+    ? '#1e3a36'
+    : isFounders
+      ? '#475569'
+      : isRadeon
+        ? '#1f1b1c'
+        : '#232826';
+  const accentStripColor = isRadeon ? '#ef4444' : isFounders ? '#e2e8f0' : rgbColor;
 
   return (
     <group>
-      {/* Main shroud + heatsink */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[1.08, 0.38, length]} />
-        <meshStandardMaterial
-          color={selected ? '#1e3a36' : '#252b29'}
-          roughness={0.4}
-          metalness={0.75}
-        />
+        <meshStandardMaterial color={shroudColor} roughness={0.38} metalness={0.75} />
       </mesh>
-      {/* Top metallic backplate */}
+      {/* Backplate */}
       <mesh position={[0, 0.2, 0]}>
         <boxGeometry args={[1.09, 0.04, length]} />
-        <meshStandardMaterial color="#3b4340" roughness={0.3} metalness={0.85} />
-      </mesh>
-      {/* Side RGB accent strip facing glass (+X) */}
-      <mesh position={[0.55, 0.06, 0]}>
-        <boxGeometry args={[0.03, 0.06, length * 0.68]} />
         <meshStandardMaterial
-          color={active ? rgbColor : '#64748b'}
-          emissive={active ? rgbColor : '#000000'}
+          color={isFounders ? '#64748b' : '#3b4340'}
+          roughness={0.28}
+          metalness={0.85}
+        />
+      </mesh>
+      {/* Side power header */}
+      {!isCompact && (
+        <mesh position={[0.5, 0.1, 0.45]}>
+          <boxGeometry args={[0.12, 0.12, 0.18]} />
+          <meshStandardMaterial color="#111413" roughness={0.5} />
+        </mesh>
+      )}
+      {/* Side LED branding bar */}
+      <mesh position={[0.55, 0.05, -0.1]}>
+        <boxGeometry args={[0.03, 0.06, length * 0.6]} />
+        <meshStandardMaterial
+          color={active ? accentStripColor : '#64748b'}
+          emissive={active ? accentStripColor : '#000000'}
           emissiveIntensity={active ? 1.0 : 0}
         />
       </mesh>
-      {/* Bottom Fans (-Y facing down) */}
-      {(isTripleFan ? [-0.85, 0, 0.85] : [-0.52, 0.52]).map((zPos, i) => (
-        <SpinningFan
-          key={i}
-          position={[0.04, -0.2, zPos]}
-          rotation={[Math.PI / 2, 0, 0]}
-          radius={0.34}
-          active={active}
-          rgbColor={rgbColor}
-        />
-      ))}
+      {/* Bottom Fans */}
+      {Array.from({ length: fanCount }).map((_, i) => {
+        const zPos =
+          fanCount === 1
+            ? 0
+            : fanCount === 2
+              ? i === 0
+                ? -0.52
+                : 0.52
+              : (i - 1) * 0.85;
+        return (
+          <SpinningFan
+            key={i}
+            position={[0.04, -0.2, zPos]}
+            rotation={[Math.PI / 2, 0, 0]}
+            radius={0.34}
+            active={active}
+            rgbColor={accentStripColor}
+          />
+        );
+      })}
     </group>
   );
 }
@@ -483,7 +675,6 @@ export function PsuUnit3D() {
         <boxGeometry args={[1.45, 0.84, 1.48]} />
         <meshStandardMaterial color="#181c1b" roughness={0.55} metalness={0.7} />
       </mesh>
-      {/* Label plate facing +X */}
       <mesh position={[0.73, 0, 0]}>
         <boxGeometry args={[0.02, 0.48, 0.96]} />
         <meshStandardMaterial color="#0f766e" roughness={0.4} metalness={0.5} />
@@ -511,7 +702,6 @@ export function CaseFans3D({
           hasRgb
         />
       ))}
-      {/* Rear exhaust fan */}
       <SpinningFan
         position={[0, 0.45, -3.98]}
         radius={0.44}
@@ -526,7 +716,6 @@ export function CaseFans3D({
 export function Monitor3D({ active }: { active: boolean }) {
   return (
     <group>
-      {/* Base & Stand */}
       <mesh position={[0, -1.95, 0]}>
         <boxGeometry args={[1.5, 0.08, 1.0]} />
         <meshStandardMaterial color="#202523" roughness={0.5} metalness={0.7} />
@@ -535,12 +724,10 @@ export function Monitor3D({ active }: { active: boolean }) {
         <boxGeometry args={[0.24, 1.7, 0.2]} />
         <meshStandardMaterial color="#282f2c" roughness={0.45} metalness={0.7} />
       </mesh>
-      {/* Bezel */}
       <mesh castShadow>
         <boxGeometry args={[4.6, 2.65, 0.14]} />
         <meshStandardMaterial color="#141817" roughness={0.5} metalness={0.6} />
       </mesh>
-      {/* Screen */}
       <mesh position={[0, 0, 0.08]}>
         <planeGeometry args={[4.38, 2.42]} />
         <meshStandardMaterial
@@ -567,12 +754,10 @@ export function Keyboard3D({
         <boxGeometry args={[2.95, 0.14, 1.02]} />
         <meshStandardMaterial color="#202624" roughness={0.55} metalness={0.5} />
       </mesh>
-      {/* Keycap deck */}
       <mesh position={[0, 0.09, 0]}>
         <boxGeometry args={[2.76, 0.06, 0.85]} />
         <meshStandardMaterial color="#111514" roughness={0.7} />
       </mesh>
-      {/* Underglow strip */}
       <mesh position={[0, 0.02, 0]}>
         <boxGeometry args={[2.86, 0.03, 0.94]} />
         <meshStandardMaterial
