@@ -256,6 +256,12 @@ export function App() {
                       payload: { section, label, isRequired: false },
                     })
                   }
+                  onUpdateBuildNotes={(notes) =>
+                    mutations.updateBuild.mutateAsync({
+                      id: activeBuild.id,
+                      payload: { notes },
+                    })
+                  }
                   onActivatePeripherals={() => handleChangeScope('full_setup')}
                   onDuplicateBuild={handleDuplicateBuild}
                   onDeleteBuild={handleDeleteBuild}

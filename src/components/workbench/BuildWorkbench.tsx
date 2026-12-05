@@ -7,6 +7,7 @@ import {
   Copy,
   Cpu,
   Monitor,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -18,6 +19,7 @@ interface BuildWorkbenchProps {
   onQuickTogglePurchased: (item: BuildItemDTO) => void;
   onQuickSkip: (item: BuildItemDTO) => void;
   onAddCustomSlot: (section: 'tower' | 'peripheral', label: string) => Promise<unknown>;
+  onUpdateBuildNotes: (notes: string | null) => Promise<unknown>;
   onActivatePeripherals: () => void;
   onDuplicateBuild: () => void;
   onDeleteBuild: () => void;
@@ -31,6 +33,7 @@ export function BuildWorkbench({
   onQuickTogglePurchased,
   onQuickSkip,
   onAddCustomSlot,
+  onUpdateBuildNotes,
   onActivatePeripherals,
   onDuplicateBuild,
   onDeleteBuild,
@@ -39,6 +42,8 @@ export function BuildWorkbench({
   const [search, setSearch] = useState('');
   const [addingSection, setAddingSection] = useState<'tower' | 'peripheral' | null>(null);
   const [customLabel, setCustomLabel] = useState('');
+  const [editingNotes, setEditingNotes] = useState(false);
+  const [notesDraft, setNotesDraft] = useState('');
 
   const allItems = build.items ?? [];
   const activeScopeItems = useMemo(
@@ -114,8 +119,49 @@ export function BuildWorkbench({
                 </span>
               )}
               <span>Moneda: {build.currency}</span>
-              {build.notes && <span className="truncate max-w-md">Nota: {build.notes}</span>}
+              {!editingNotes && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotesDraft(build.notes ?? '');
+                    setEditingNotes(true);
+                  }}
+                  className="inline-flex items-center gap-1 text-accent hover:underline cursor-pointer"
+                >
+                  <Pencil className="h-3 w-3" />
+                  {build.notes ? `Nota: ${build.notes}` : 'Agregar nota del armado'}
+                </button>
+              )}
             </div>
+            {editingNotes && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await onUpdateBuildNotes(notesDraft.trim() || null);
+                  setEditingNotes(false);
+                }}
+                className="mt-2.5 flex flex-wrap items-center gap-2"
+              >
+                <input
+                  type="text"
+                  className="input-workbench flex-1 min-w-[240px] py-1.5 text-xs"
+                  placeholder="Ej. Precios válidos por 7 días, armado incluye instalación de Windows..."
+                  value={notesDraft}
+                  onChange={(e) => setNotesDraft(e.target.value)}
+                  autoFocus
+                />
+                <button type="submit" className="btn-primary text-xs py-1.5">
+                  Guardar nota
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost text-xs py-1.5"
+                  onClick={() => setEditingNotes(false)}
+                >
+                  Cancelar
+                </button>
+              </form>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">

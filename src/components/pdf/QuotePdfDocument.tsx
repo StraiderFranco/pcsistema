@@ -7,6 +7,7 @@ export interface PdfExportOptions {
   includeStoreSummary: boolean;
   includeLinks: boolean;
   includeMissingList: boolean;
+  includeItemNotes: boolean;
   validityText: string;
 }
 
@@ -181,6 +182,16 @@ const styles = StyleSheet.create({
     color: '#5B645F',
     marginTop: 1.5,
   },
+  itemNoteText: {
+    fontSize: 7.5,
+    color: '#374151',
+    backgroundColor: '#F6F7F5',
+    borderLeftWidth: 2,
+    borderLeftColor: '#0F766E',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    marginTop: 3.5,
+  },
   storeLine: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -267,9 +278,21 @@ const styles = StyleSheet.create({
   },
   notesBox: {
     marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#E1E5DF',
+    borderRadius: 6,
+    padding: 8,
+    backgroundColor: '#F6F7F5',
     fontSize: 8,
-    color: '#5B645F',
-    lineHeight: 1.4,
+    color: '#374151',
+    lineHeight: 1.45,
+  },
+  notesTitle: {
+    fontSize: 8,
+    fontFamily: 'Helvetica-Bold',
+    color: '#121614',
+    textTransform: 'uppercase',
+    marginBottom: 3,
   },
   footer: {
     position: 'absolute',
@@ -290,11 +313,13 @@ function ItemPdfCard({
   item,
   currency,
   includeLinks,
+  includeItemNotes,
   imageDataUrl,
 }: {
   item: BuildItemDTO;
   currency: string;
   includeLinks: boolean;
+  includeItemNotes: boolean;
   imageDataUrl?: string;
 }) {
   const catalogMeta = CATALOG_SLOTS.find((s) => s.slotKey === item.slotKey);
@@ -330,6 +355,10 @@ function ItemPdfCard({
             </Link>
           ) : null}
         </View>
+
+        {includeItemNotes && item.notes && item.notes.trim().length > 0 ? (
+          <Text style={styles.itemNoteText}>Nota: {item.notes.trim()}</Text>
+        ) : null}
       </View>
 
       <View style={styles.priceCol}>
@@ -431,6 +460,7 @@ export function QuotePdfDocument({
                 item={item}
                 currency={build.currency}
                 includeLinks={options.includeLinks}
+                includeItemNotes={options.includeItemNotes}
                 imageDataUrl={item.imagePath ? resolvedImages[item.imagePath] : undefined}
               />
             ))}
@@ -447,6 +477,7 @@ export function QuotePdfDocument({
                 item={item}
                 currency={build.currency}
                 includeLinks={options.includeLinks}
+                includeItemNotes={options.includeItemNotes}
                 imageDataUrl={item.imagePath ? resolvedImages[item.imagePath] : undefined}
               />
             ))}
@@ -510,10 +541,17 @@ export function QuotePdfDocument({
         </View>
 
         {/* Notes */}
-        {(build.notes || options.validityText) && (
+        {((options.includeItemNotes && build.notes) || options.validityText) && (
           <View style={styles.notesBox} wrap={false}>
-            {build.notes ? <Text>Notas del armado: {build.notes}</Text> : null}
-            {options.validityText ? <Text>{options.validityText}</Text> : null}
+            <Text style={styles.notesTitle}>Notas y Observaciones</Text>
+            {options.includeItemNotes && build.notes ? (
+              <Text style={{ marginBottom: options.validityText ? 3 : 0 }}>
+                {build.notes}
+              </Text>
+            ) : null}
+            {options.validityText ? (
+              <Text style={{ color: '#5B645F' }}>{options.validityText}</Text>
+            ) : null}
           </View>
         )}
 

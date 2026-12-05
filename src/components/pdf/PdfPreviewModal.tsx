@@ -74,6 +74,7 @@ export function PdfPreviewModal({
     includeStoreSummary: true,
     includeLinks: true,
     includeMissingList: true,
+    includeItemNotes: true,
     validityText: 'Precios y disponibilidad sujetos a cambio según tienda.',
   });
   const [resolvedImages, setResolvedImages] = useState<Record<string, string>>({});
@@ -197,6 +198,18 @@ export function PdfPreviewModal({
                 className="accent-[var(--accent-primary)]"
               />
               Avisar piezas faltantes
+            </label>
+
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={options.includeItemNotes}
+                onChange={(e) =>
+                  setOptions((o) => ({ ...o, includeItemNotes: e.target.checked }))
+                }
+                className="accent-[var(--accent-primary)]"
+              />
+              Mostrar notas
             </label>
           </div>
 

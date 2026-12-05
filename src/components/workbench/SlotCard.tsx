@@ -133,6 +133,11 @@ export function SlotCard({
               {item.specsSummary && (
                 <div className="text-xs text-muted truncate mt-0.5">{item.specsSummary}</div>
               )}
+              {item.notes && (
+                <div className="mt-1 rounded border-l-2 border-accent bg-surface-alt/60 px-2 py-0.5 text-[11px] text-ink/90 line-clamp-2">
+                  <span className="font-700 text-muted">Nota:</span> {item.notes}
+                </div>
+              )}
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                 {storeName && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-surface-alt px-2 py-0.5 font-600 text-ink">
