@@ -21,7 +21,7 @@ export const TIER_META: Record<
   low: {
     label: 'Gama Baja',
     subtitle: 'Oficina, estudio, multimedia y eSports ligeros',
-    badgeClass: 'bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+    badgeClass: 'bg-surface-alt text-ink border border-border-strong',
     pdfAccent: '#475569',
   },
   mid: {

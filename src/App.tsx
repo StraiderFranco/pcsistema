@@ -172,7 +172,7 @@ export function App() {
           </div>
         ) : builds.length === 0 ? (
           <div className="card-workbench bg-workbench-grid mx-auto max-w-2xl p-8 sm:p-12 text-center space-y-5">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-white shadow-sm">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-accent-fg shadow-sm">
               <Cpu className="h-7 w-7" />
             </div>
             <div className="space-y-2">

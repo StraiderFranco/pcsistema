@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/Dialog';
 import { cn, parseMoneyToCents } from '@/lib/format';
+import { VoiceMicButton } from '@/components/ui/VoiceMicButton';
 import { Monitor, Cpu } from 'lucide-react';
 
 interface CreateBuildDialogProps {
@@ -210,9 +211,17 @@ export function CreateBuildDialog({
           </div>
 
           <div>
-            <label className="block text-xs font-600 text-muted mb-1">
-              Notas de la cotización (opcional)
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-xs font-600 text-muted">
+                Notas de la cotización (opcional)
+              </label>
+              <VoiceMicButton
+                compact
+                onTranscript={(spoken) =>
+                  setNotes((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken))
+                }
+              />
+            </div>
             <textarea
               rows={2}
               className="input-workbench resize-none"

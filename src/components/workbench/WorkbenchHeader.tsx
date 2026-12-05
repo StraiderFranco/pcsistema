@@ -48,7 +48,7 @@ export function WorkbenchHeader({
         {/* Brand & Build Selector */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-white shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-accent-fg shadow-sm">
               <Cpu className="h-5 w-5" />
             </div>
             <div>

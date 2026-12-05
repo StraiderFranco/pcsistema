@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { SCOPE_META, TIER_META } from '@shared/catalog';
 import type { BuildDTO, BuildItemDTO } from '@shared/schemas';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import { VoiceMicButton } from '@/components/ui/VoiceMicButton';
 import { SlotCard } from '@/components/workbench/SlotCard';
 import {
   Copy,
@@ -149,6 +150,12 @@ export function BuildWorkbench({
                   value={notesDraft}
                   onChange={(e) => setNotesDraft(e.target.value)}
                   autoFocus
+                />
+                <VoiceMicButton
+                  compact
+                  onTranscript={(spoken) =>
+                    setNotesDraft((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken))
+                  }
                 />
                 <button type="submit" className="btn-primary text-xs py-1.5">
                   Guardar nota

@@ -7,6 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/Sheet';
+import { VoiceMicButton } from '@/components/ui/VoiceMicButton';
 import { api } from '@/lib/api';
 import { centsToInputString, formatMoney, parseMoneyToCents } from '@/lib/format';
 import {
@@ -521,12 +522,20 @@ export function ItemEditorSheet({
           </div>
 
           <div>
-            <label className="block text-xs font-600 text-muted mb-1">
-              Notas adicionales (garantía, sucursal, compatibilidad)
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-xs font-600 text-muted">
+                Notas adicionales (garantía, sucursal, compatibilidad)
+              </label>
+              <VoiceMicButton
+                onTranscript={(spoken) =>
+                  setNotes((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken))
+                }
+              />
+            </div>
             <textarea
               rows={2}
               className="input-workbench resize-none"
+              placeholder="Escribe o dicta por voz..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
