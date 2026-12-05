@@ -1,18 +1,27 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { SCOPE_META, TIER_META } from '@shared/catalog';
 import type { BuildDTO, BuildItemDTO } from '@shared/schemas';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { VoiceMicButton } from '@/components/ui/VoiceMicButton';
 import { SlotCard } from '@/components/workbench/SlotCard';
 import {
+  Box,
   Copy,
   Cpu,
+  ListChecks,
+  Loader2,
   Monitor,
   Pencil,
   Plus,
   Search,
   Trash2,
 } from 'lucide-react';
+
+const PcAssembly3DView = lazy(() =>
+  import('@/components/assembly3d/PcAssembly3DView').then((m) => ({
+    default: m.PcAssembly3DView,
+  }))
+);
 
 interface BuildWorkbenchProps {
   build: BuildDTO;
@@ -39,6 +48,7 @@ export function BuildWorkbench({
   onDuplicateBuild,
   onDeleteBuild,
 }: BuildWorkbenchProps) {
+  const [viewMode, setViewMode] = useState<'list' | '3d'>('list');
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const [search, setSearch] = useState('');
   const [addingSection, setAddingSection] = useState<'tower' | 'peripheral' | null>(null);
@@ -171,7 +181,34 @@ export function BuildWorkbench({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div className="inline-flex rounded-lg border border-border bg-surface-alt/70 p-0.5 mr-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-600 cursor-pointer transition-all ${
+                  viewMode === 'list'
+                    ? 'bg-surface text-ink shadow-sm'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                <ListChecks className="h-3.5 w-3.5" />
+                Lista
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('3d')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-600 cursor-pointer transition-all ${
+                  viewMode === '3d'
+                    ? 'bg-accent text-accent-fg shadow-sm'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                <Box className="h-3.5 w-3.5" />
+                Ensamblaje 3D
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={onDuplicateBuild}
@@ -192,29 +229,45 @@ export function BuildWorkbench({
           </div>
         </div>
 
-        {/* Filter Bar */}
-        <div className="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-3 pt-4 border-t border-border">
-          <Tabs value={filterTab} onValueChange={(v) => setFilterTab(v as FilterTab)}>
-            <TabsList>
-              <TabsTrigger value="all">Todos ({counts.all})</TabsTrigger>
-              <TabsTrigger value="missing">Faltantes ({counts.missing})</TabsTrigger>
-              <TabsTrigger value="ready">Cotizados ({counts.ready})</TabsTrigger>
-              <TabsTrigger value="skipped">Omitidos ({counts.skipped})</TabsTrigger>
-            </TabsList>
-          </Tabs>
+        {/* Filter Bar (visible in List view) */}
+        {viewMode === 'list' && (
+          <div className="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-3 pt-4 border-t border-border">
+            <Tabs value={filterTab} onValueChange={(v) => setFilterTab(v as FilterTab)}>
+              <TabsList>
+                <TabsTrigger value="all">Todos ({counts.all})</TabsTrigger>
+                <TabsTrigger value="missing">Faltantes ({counts.missing})</TabsTrigger>
+                <TabsTrigger value="ready">Cotizados ({counts.ready})</TabsTrigger>
+                <TabsTrigger value="skipped">Omitidos ({counts.skipped})</TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-          <div className="relative w-full md:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted" />
-            <input
-              type="search"
-              className="input-workbench pl-9 py-1.5 text-xs"
-              placeholder="Buscar componente o tienda..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <div className="relative w-full md:w-64">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted" />
+              <input
+                type="search"
+                className="input-workbench pl-9 py-1.5 text-xs"
+                placeholder="Buscar componente o tienda..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </div>
+
+      {viewMode === '3d' ? (
+        <Suspense
+          fallback={
+            <div className="card-workbench flex h-[480px] items-center justify-center gap-2 text-sm font-600 text-muted">
+              <Loader2 className="h-5 w-5 animate-spin text-accent" />
+              Cargando visor de ensamblaje 3D...
+            </div>
+          }
+        >
+          <PcAssembly3DView build={build} onEditItem={onEditItem} />
+        </Suspense>
+      ) : (
+        <>
 
       {/* Custom Slot Inline Form */}
       {addingSection && (
@@ -347,6 +400,8 @@ export function BuildWorkbench({
             + Incluir Periféricos
           </button>
         </div>
+      )}
+        </>
       )}
     </div>
   );
