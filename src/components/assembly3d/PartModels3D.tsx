@@ -1,6 +1,7 @@
 import { Component, Suspense, useMemo, useRef, type ReactNode } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import { useFrame, useLoader } from '@react-three/fiber';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as THREE from 'three';
 
 export interface CustomGlbOverride {
@@ -168,7 +169,9 @@ function LoadedGlbPart({
   override: CustomGlbOverride;
   sizeHint: [number, number, number];
 }) {
-  const gltf = useGLTF(override.url);
+  const gltf = useLoader(GLTFLoader, override.url, (loader) => {
+    loader.setMeshoptDecoder(MeshoptDecoder);
+  });
   const { normalizedScene, autoScale } = useMemo(() => {
     const clone = gltf.scene.clone(true);
     const box = new THREE.Box3().setFromObject(clone);

@@ -7,7 +7,9 @@ import { SLOT_ANCHORS_3D } from '@/components/assembly3d/anchors';
 import { Cables3D } from '@/components/assembly3d/Cables3D';
 import {
   ASSEMBLY_STEPS,
+  getPresetById,
   getPresetsForSlot,
+  getPublicModelUrl,
   inferPresetForSlot,
 } from '@/components/assembly3d/modelCatalog';
 import {
@@ -335,10 +337,26 @@ export function PcAssembly3DView({ build, onEditItem }: PcAssembly3DViewProps) {
     }
   };
 
+  const resolveGlbOverride = (item: BuildItemDTO): CustomGlbOverride | undefined => {
+    if (glbOverrides[item.slotKey]) return glbOverrides[item.slotKey];
+    if (item.status === 'missing' && sceneMode === 'full') return undefined;
+    const presetId = resolvePresetForItem(item);
+    const preset = getPresetById(presetId);
+    if (preset?.glbFile) {
+      return {
+        url: getPublicModelUrl(preset.glbFile),
+        fileName: preset.label,
+        scale: 1,
+        rotYDeg: 0,
+      };
+    }
+    return undefined;
+  };
+
   const renderSlotMesh = (item: BuildItemDTO) => {
     const anchor = SLOT_ANCHORS_3D[item.slotKey];
     if (!anchor) return null;
-    const override = glbOverrides[item.slotKey];
+    const override = resolveGlbOverride(item);
 
     // Mode: Isolate single component centered at [0, 2.0, 0]
     if (sceneMode === 'isolate') {
@@ -923,6 +941,11 @@ export function PcAssembly3DView({ build, onEditItem }: PcAssembly3DViewProps) {
                               <div className="text-[10px] text-muted mt-0.5 leading-tight">
                                 {preset.description}
                               </div>
+                              {preset.credit && (
+                                <div className="text-[9px] text-muted/80 mt-0.5 italic">
+                                  {preset.credit}
+                                </div>
+                              )}
                             </button>
                           );
                         })}
