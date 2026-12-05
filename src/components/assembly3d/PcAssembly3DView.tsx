@@ -101,13 +101,13 @@ function CameraModeAdjuster({
   const { camera } = useThree();
   useEffect(() => {
     if (sceneMode === 'isolate') {
-      camera.position.set(2.8, 2.6, 3.2);
+      camera.position.set(-2.8, 2.5, 2.8);
     } else if (sceneMode === 'game') {
-      camera.position.set(6.2, 3.5, 4.6);
+      camera.position.set(-5.6, 3.3, 4.4);
     } else if (isFullSetup) {
-      camera.position.set(-1.5, 4.4, 9.2);
+      camera.position.set(-4.5, 4.2, 8.8);
     } else {
-      camera.position.set(6.4, 3.8, 6.2);
+      camera.position.set(-5.8, 3.4, 5.2);
     }
     camera.updateProjectionMatrix();
   }, [sceneMode, isFullSetup, camera]);
@@ -338,7 +338,12 @@ export function PcAssembly3DView({ build, onEditItem }: PcAssembly3DViewProps) {
   };
 
   const resolveGlbOverride = (item: BuildItemDTO): CustomGlbOverride | undefined => {
-    if (glbOverrides[item.slotKey]) return glbOverrides[item.slotKey];
+    if (glbOverrides[item.slotKey]) {
+      return {
+        ...glbOverrides[item.slotKey],
+        centerInIsolate: sceneMode === 'isolate',
+      };
+    }
     if (item.status === 'missing' && sceneMode === 'full') return undefined;
     const presetId = resolvePresetForItem(item);
     const preset = getPresetById(presetId);
@@ -348,6 +353,11 @@ export function PcAssembly3DView({ build, onEditItem }: PcAssembly3DViewProps) {
         fileName: preset.label,
         scale: 1,
         rotYDeg: 0,
+        preserveOrigin: preset.preserveOrigin,
+        baseRotation: preset.baseRotation,
+        localOffset: preset.localOffset,
+        hideNodes: preset.hideNodes,
+        centerInIsolate: sceneMode === 'isolate',
       };
     }
     return undefined;
@@ -358,13 +368,13 @@ export function PcAssembly3DView({ build, onEditItem }: PcAssembly3DViewProps) {
     if (!anchor) return null;
     const override = resolveGlbOverride(item);
 
-    // Mode: Isolate single component centered at [0, 2.0, 0]
+    // Mode: Isolate single component centered at [0, 2.0, 0] (case at [0, 0, 0])
     if (sceneMode === 'isolate') {
       if (item.slotKey !== selectedSlotKey) return null;
       return (
         <AnimatedSlotGroup
           key={item.id}
-          targetPos={[0, 2.0, 0]}
+          targetPos={item.slotKey === 'case' ? [0, 0, 0] : [0, 2.0, 0]}
           onClick={() => setSelectedSlotKey(item.slotKey)}
         >
           <GlbOrParametric
@@ -435,6 +445,9 @@ export function PcAssembly3DView({ build, onEditItem }: PcAssembly3DViewProps) {
       </AnimatedSlotGroup>
     );
   };
+
+  const towerItems = activeItems.filter((i) => i.section === 'tower');
+  const peripheralItems = activeItems.filter((i) => i.section === 'peripheral');
 
   const selectedOverride = selectedItem ? glbOverrides[selectedItem.slotKey] : undefined;
   const slotPresets = selectedItem ? getPresetsForSlot(selectedItem.slotKey) : [];
@@ -675,20 +688,33 @@ export function PcAssembly3DView({ build, onEditItem }: PcAssembly3DViewProps) {
               far={5}
             />
 
-            <group>{activeItems.map((item) => renderSlotMesh(item))}</group>
-
-            {showCablesNow && (
-              <Cables3D
-                showAtx24
-                showEps8
-                showPcie={
-                  sceneMode === 'game'
-                    ? cablesConnected || Boolean(currentGameStep?.isCableStep)
-                    : itemBySlot.get('gpu')?.status !== 'missing'
-                }
-                showFront
-                highlightAll={sceneMode === 'game' && Boolean(currentGameStep?.isCableStep)}
-              />
+            {/* Tower group rotated -90 deg so Glass (+Z) faces -X (monitor/user) & Front (+X) faces +Z */}
+            {sceneMode === 'isolate' ? (
+              <group rotation={[0, -Math.PI / 2, 0]}>
+                {activeItems.map((item) => renderSlotMesh(item))}
+              </group>
+            ) : (
+              <>
+                <group rotation={[0, -Math.PI / 2, 0]}>
+                  {towerItems.map((item) => renderSlotMesh(item))}
+                  {showCablesNow && (
+                    <Cables3D
+                      showAtx24
+                      showEps8
+                      showPcie={
+                        sceneMode === 'game'
+                          ? cablesConnected || Boolean(currentGameStep?.isCableStep)
+                          : itemBySlot.get('gpu')?.status !== 'missing'
+                      }
+                      showFront
+                      highlightAll={
+                        sceneMode === 'game' && Boolean(currentGameStep?.isCableStep)
+                      }
+                    />
+                  )}
+                </group>
+                <group>{peripheralItems.map((item) => renderSlotMesh(item))}</group>
+              </>
             )}
 
             <OrbitControls

@@ -9,6 +9,14 @@ export interface Model3DPreset {
   description: string;
   glbFile?: string;
   credit?: string;
+  /** True for Wissemm697 models authored in 1m real-world units with exact socket origins */
+  preserveOrigin?: boolean;
+  /** Model-local rotation [rx, ry, rz] to align into Tower-local (+X front, +Y up, +Z glass) */
+  baseRotation?: [number, number, number];
+  /** Model-local offset [dx, dy, dz] after scaling when not using preserveOrigin */
+  localOffset?: [number, number, number];
+  /** Node names to hide (e.g. stray artifacts in Sketchfab meshes) */
+  hideNodes?: string[];
 }
 
 export function getPublicModelUrl(glbFile: string): string {
@@ -26,6 +34,8 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     description: 'Modelo 3D real GeForce RTX 3080 con disipador y backplate.',
     glbFile: 'gpu-rtx3080.glb',
     credit: 'Modelo por _surovic_ (CC-BY 4.0)',
+    baseRotation: [0, 0, Math.PI / 2],
+    localOffset: [1.32, 0, 0.56],
   },
   {
     id: 'gpu_rx_dual',
@@ -33,9 +43,10 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     label: 'GPU Dual-Fan Estándar (3D Real)',
     brandTag: 'DUAL 3D',
     accentColor: '#0f766e',
-    description: 'Tarjeta gráfica compacta de 2 ventiladores (Gama Media/RX).',
+    description: 'Tarjeta gráfica compacta de 2 ventiladores encajada en PCIe.',
     glbFile: 'gpu-dual.glb',
     credit: 'Modelo MIT (pc-builder)',
+    preserveOrigin: true,
   },
   {
     id: 'gpu_rx_triple',
@@ -72,6 +83,7 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     description: 'Procesador AM5 detallado con contactos y IHS real.',
     glbFile: 'cpu-am5.glb',
     credit: 'Modelo MIT (pc-builder)',
+    preserveOrigin: true,
   },
   {
     id: 'cpu_intel_lga',
@@ -82,6 +94,7 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     description: 'Modelo 3D real detallado de procesador de escritorio.',
     glbFile: 'cpu-intel.glb',
     credit: 'Modelo por apleesee (CC-BY 4.0)',
+    baseRotation: [Math.PI / 2, 0, 0],
   },
 
   // Motherboards
@@ -94,6 +107,7 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     description: 'Placa ATX completa con 4 slots DDR5, M.2, VRM y PCIe x16.',
     glbFile: 'mobo-atx.glb',
     credit: 'Modelo MIT (pc-builder)',
+    preserveOrigin: true,
   },
   {
     id: 'mobo_silver',
@@ -106,6 +120,17 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
 
   // RAM
   {
+    id: 'ram_ddr5',
+    slotKey: 'ram',
+    label: 'Memoria RAM DDR5 (3D Real)',
+    brandTag: 'DDR5 3D',
+    accentColor: '#0f766e',
+    description: 'Módulo DIMM DDR5 encajado en la ranura de la placa.',
+    glbFile: 'ram-ddr5.glb',
+    credit: 'Modelo MIT (pc-builder)',
+    preserveOrigin: true,
+  },
+  {
     id: 'ram_vengeance',
     slotKey: 'ram',
     label: 'Corsair Vengeance RGB Pro (3D Real)',
@@ -114,19 +139,22 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     description: 'Módulo real Corsair Vengeance RGB Pro.',
     glbFile: 'ram-vengeance.glb',
     credit: 'Modelo por Nouraiz (CC-BY 4.0)',
-  },
-  {
-    id: 'ram_ddr5',
-    slotKey: 'ram',
-    label: 'Memoria RAM DDR5 (3D Real)',
-    brandTag: 'DDR5 3D',
-    accentColor: '#0f766e',
-    description: 'Módulo DIMM DDR5 detallado.',
-    glbFile: 'ram-ddr5.glb',
-    credit: 'Modelo MIT (pc-builder)',
+    baseRotation: [Math.PI / 2, 0, 0],
+    localOffset: [0, 0, 0.16],
   },
 
   // Storage
+  {
+    id: 'ssd_m2',
+    slotKey: 'storage_primary',
+    label: 'SSD M.2 2280 (3D Real)',
+    brandTag: 'M.2 3D',
+    accentColor: '#0f766e',
+    description: 'Unidad NVMe M.2 2280 encajada en la placa.',
+    glbFile: 'ssd-m2.glb',
+    credit: 'Modelo MIT (pc-builder)',
+    preserveOrigin: true,
+  },
   {
     id: 'ssd_990pro',
     slotKey: 'storage_primary',
@@ -136,16 +164,8 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     description: 'SSD M.2 NVMe Samsung 990 Pro 1TB.',
     glbFile: 'ssd-990pro.glb',
     credit: 'Modelo por lime.ball.animations (CC-BY 4.0)',
-  },
-  {
-    id: 'ssd_m2',
-    slotKey: 'storage_primary',
-    label: 'SSD M.2 2280 Genérico (3D Real)',
-    brandTag: 'M.2 3D',
-    accentColor: '#0f766e',
-    description: 'Unidad NVMe M.2 2280 estándar.',
-    glbFile: 'ssd-m2.glb',
-    credit: 'Modelo MIT (pc-builder)',
+    baseRotation: [Math.PI / 2, 0, 0],
+    localOffset: [0.42, 0, 0.02],
   },
 
   // Coolers
@@ -158,6 +178,7 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     description: 'Disipador torre con aletas, heatpipes y ventilador.',
     glbFile: 'cooler-tower.glb',
     credit: 'Modelo MIT (pc-builder)',
+    preserveOrigin: true,
   },
   {
     id: 'cooler_aio',
@@ -168,6 +189,8 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     description: 'Sistema líquido completo con bomba, mangueras y radiador.',
     glbFile: 'cooler-aio.glb',
     credit: 'Modelo por Denzerru (CC-BY 4.0)',
+    baseRotation: [0, Math.PI / 2, 0],
+    localOffset: [0.45, 0.65, 0.35],
   },
   {
     id: 'cooler_stock',
@@ -180,6 +203,17 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
 
   // PSU
   {
+    id: 'psu_atx',
+    slotKey: 'psu',
+    label: 'Fuente ATX 80+ Gold (3D Real)',
+    brandTag: 'ATX 3D',
+    accentColor: '#d97706',
+    description: 'Fuente ATX semi-modular 750W dentro de la cámara inferior.',
+    glbFile: 'psu-atx.glb',
+    credit: 'Modelo MIT (pc-builder)',
+    preserveOrigin: true,
+  },
+  {
     id: 'psu_pro',
     slotKey: 'psu',
     label: 'Fuente de Poder Modular (3D Real)',
@@ -188,16 +222,8 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     description: 'Fuente de poder detallada con rejilla y conectores.',
     glbFile: 'psu-pro.glb',
     credit: 'Modelo por Groovex (CC-BY 4.0)',
-  },
-  {
-    id: 'psu_atx',
-    slotKey: 'psu',
-    label: 'Fuente ATX 80+ Gold (3D Real)',
-    brandTag: 'ATX 3D',
-    accentColor: '#d97706',
-    description: 'Fuente ATX semi-modular 750W.',
-    glbFile: 'psu-atx.glb',
-    credit: 'Modelo MIT (pc-builder)',
+    baseRotation: [0, Math.PI / 2, 0],
+    hideNodes: ['Object_78'],
   },
 
   // Fans
@@ -207,19 +233,20 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     label: 'Ventilador 120mm (3D Real)',
     brandTag: 'FAN 3D',
     accentColor: '#0f766e',
-    description: 'Ventilador de gabinete 120mm.',
+    description: 'Ventilador frontal 120mm.',
     glbFile: 'fan-120.glb',
     credit: 'Modelo MIT (pc-builder)',
+    preserveOrigin: true,
   },
 
   // Cases
   {
     id: 'case_black',
     slotKey: 'case',
-    label: 'Gabinete ATX Vidrio (Paramétrico con Tapa Móvil)',
+    label: 'Gabinete ATX Vidrio (Tapa Móvil)',
     brandTag: 'INTERACTIVO',
     accentColor: '#0f766e',
-    description: 'Chasis con tapa de vidrio que puedes abrir y cerrar.',
+    description: 'Chasis negro con tapa de vidrio templado que puedes abrir.',
   },
   {
     id: 'case_atx_glb',
@@ -227,14 +254,15 @@ export const MODEL_3D_LIBRARY: Model3DPreset[] = [
     label: 'Gabinete Mid-Tower ATX (3D Real)',
     brandTag: 'CASE 3D',
     accentColor: '#1e293b',
-    description: 'Modelo 3D real de gabinete ATX.',
+    description: 'Modelo 3D real de gabinete ATX con pasacables y bahías.',
     glbFile: 'case-atx.glb',
     credit: 'Modelo MIT (pc-builder)',
+    preserveOrigin: true,
   },
   {
     id: 'case_white',
     slotKey: 'case',
-    label: 'Torre ATX Blanca Vidrio (Paramétrico)',
+    label: 'Torre ATX Blanca Vidrio (Tapa Móvil)',
     brandTag: 'WHITE',
     accentColor: '#94a3b8',
     description: 'Chasis blanco limpio ideal para setups luminosos.',
@@ -261,7 +289,7 @@ export function inferPresetForSlot(
       return 'gpu_rtx_triple';
     }
     if (name.includes('rx') || name.includes('radeon')) {
-      return tier === 'mid' ? 'gpu_rx_dual' : 'gpu_rx_triple';
+      return 'gpu_rx_dual';
     }
     return tier === 'low' ? 'gpu_compact' : 'gpu_rx_dual';
   }
@@ -278,7 +306,7 @@ export function inferPresetForSlot(
     return 'mobo_dark';
   }
   if (slotKey === 'ram') {
-    if (name.includes('vengeance') || name.includes('rgb') || tier !== 'low') {
+    if (name.includes('vengeance') || name.includes('corsair')) {
       return 'ram_vengeance';
     }
     return 'ram_ddr5';
@@ -297,7 +325,7 @@ export function inferPresetForSlot(
     return 'cooler_tower';
   }
   if (slotKey === 'psu') {
-    return tier === 'low' ? 'psu_atx' : 'psu_pro';
+    return tier === 'low' ? 'psu_atx' : 'psu_atx';
   }
   if (slotKey === 'case_fans') {
     return 'fan_120';
